@@ -1,0 +1,59 @@
+services:
+  db:
+   image: postgres:16
+   environment:
+      POSTGRES_USER: teekhauser
+      POSTGRES_PASSWORD: teekhapass
+      POSTGRES_DB: tasksdb
+   volumes:
+     - db-data-3tier:/var/lib/postgresql/data  
+   healthcheck:
+       test: ["CMD-SHELL", "pg_isready -U teekhauser -d tasksdb"] 
+       interval: 5s
+       timeout: 3s
+       retries: 10 
+   networks:
+    - backend-net
+
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: teekhauser
+      DB_PASSWORD: teekhapass
+      DB_NAME: tasksdb  
+
+    depends_on:
+       db:
+         condition: service_healthy  
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10      
+
+    networks:
+      - frontend-net
+      - backend-net  
+
+
+  frontend:
+   build: ./frontend
+   ports:
+     - 8080:80
+   depends_on:
+      backend:
+        condition: service_healthy
+   networks:
+      - frontend-net     
+
+
+
+networks:
+  frontend-net:
+  backend-net:
+
+volumes:
+  db-data-3tier:
