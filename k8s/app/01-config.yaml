@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name:  backend-config
+  namespace: tasks-app
+data:
+  DB_HOST: "tasks-db.c7qom4eq4gnw.ap-south-1.rds.amazonaws.com"
+  DB_PORT: "5432"
+  DB_NAME: "tasksdb"
+  DB_USER: "teekhauser"
+  DB_SSL: "true"
+  PORT: "3000"

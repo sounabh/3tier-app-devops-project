@@ -14,6 +14,7 @@ const pool = new Pool({
   user: process.env.DB_USER || 'teekhauser',
   password: process.env.DB_PASSWORD || 'teekhapass',
   database: process.env.DB_NAME || 'tasksdb',
+   ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
 });
 
 

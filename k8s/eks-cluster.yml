@@ -1,0 +1,27 @@
+kind: ClusterConfig
+apiVersion: eksctl.io/v1alpha5
+
+metadata:
+  name: tasks-cluster
+  region: ap-south-1
+
+vpc:
+  id: vpc-0af3fecf971718465
+  subnets:
+    public:
+      ap-south-1a: { id: subnet-08832ddbf5d831f33 }
+      ap-south-1b: { id: subnet-009fb04f4dc93f7cb }
+    private:
+      ap-south-1a: { id: subnet-0e13904ed056e3270 }
+      ap-south-1b: { id: subnet-0996ed7ebf65063e3 }
+iam:
+  withOIDC: true
+
+managedNodeGroups:
+  - name: app-nodes-v2
+    instanceType: c7i-flex.large
+    minSize: 2
+    maxSize: 4
+    desiredCapacity: 2
+    privateNetworking: true
+    volumeSize: 20
