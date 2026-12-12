@@ -1,0 +1,64 @@
+name: build-and-deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "k8s/app/**"
+      - ".github/workflows/deploy.yml"
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  CLUSTER_NAME: tasks-cluster
+  NAMESPACE: tasks-app
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test backend
+        working-directory: backend
+        run: |
+          npm ci
+          node --check server.js
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: |
+          docker build -t $REGISTRY/tasks-backend:$TAG ./backend
+          docker build -t $REGISTRY/tasks-frontend:$TAG ./frontend
+          docker push $REGISTRY/tasks-backend:$TAG
+          docker push $REGISTRY/tasks-frontend:$TAG
+
+      - name: Deploy to EKS
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: |
+          aws eks update-kubeconfig --name $CLUSTER_NAME --region $AWS_REGION
+          sed -i "s|image: .*tasks-backend:.*|image: $REGISTRY/tasks-backend:$TAG|" k8s/app/10-backend.yaml
+          sed -i "s|image: .*tasks-frontend:.*|image: $REGISTRY/tasks-frontend:$TAG|" k8s/app/20-frontend.yaml
+          kubectl apply -f k8s/app/
+          kubectl -n $NAMESPACE rollout status deploy/backend --timeout=300s
+          kubectl -n $NAMESPACE rollout status deploy/frontend --timeout=300s
