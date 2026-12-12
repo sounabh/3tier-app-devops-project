@@ -3,20 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Task Manager</title>
+  <title>My Sketchpad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Permanent+Marker&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="card">
-    <h1>Task Manager</h1>
-    <form id="task-form">
-      <input id="task-input" type="text" placeholder="Add a new task" autocomplete="off" required />
-      <button type="submit">Add</button>
+  <header class="toolbar">
+    <h1 class="title">
+      my sketchpad
+      <svg class="squiggle" viewBox="0 0 240 12" aria-hidden="true">
+        <path d="M2 8 Q 20 2 40 7 T 80 7 T 120 7 T 160 7 T 200 7 T 238 6"
+              fill="none" stroke="#e2554d" stroke-width="3" stroke-linecap="round" />
+      </svg>
+    </h1>
+
+    <form id="note-form">
+      <textarea id="note-input" rows="2" maxlength="240"
+        placeholder="scribble a note… (ctrl + enter to pin)"></textarea>
+      <div class="form-row">
+        <span class="picker-label">crayon:</span>
+        <div class="picker">
+          <button type="button" class="swatch selected" data-color="yellow" aria-label="yellow note"></button>
+          <button type="button" class="swatch" data-color="pink" aria-label="pink note"></button>
+          <button type="button" class="swatch" data-color="mint" aria-label="mint note"></button>
+          <button type="button" class="swatch" data-color="blue" aria-label="blue note"></button>
+          <button type="button" class="swatch" data-color="orange" aria-label="orange note"></button>
+        </div>
+        <button type="submit" class="pin-btn">pin it!</button>
+      </div>
     </form>
+
     <p id="error" class="error" hidden></p>
-    <ul id="task-list"></ul>
-    <p id="empty" class="empty">No tasks yet.</p>
-  </main>
+  </header>
+
+  <div id="board" class="board">
+    <p id="empty" class="empty">nothing pinned yet…<br />scribble something above ✏️</p>
+    <p class="hint">psst… drag the notes anywhere ↖</p>
+  </div>
+
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>

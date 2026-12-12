@@ -6,29 +6,27 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-
-
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT || 5432),
   user: process.env.DB_USER || 'teekhauser',
   password: process.env.DB_PASSWORD || 'teekhapass',
   database: process.env.DB_NAME || 'tasksdb',
-   ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
 });
 
-
-
-
+const COLORS = ['yellow', 'pink', 'mint', 'blue', 'orange'];
 
 async function initDb() {
   for (let attempt = 1; attempt <= 10; attempt++) {
     try {
       await pool.query(`
-        CREATE TABLE IF NOT EXISTS tasks (
+        CREATE TABLE IF NOT EXISTS notes (
           id SERIAL PRIMARY KEY,
-          title TEXT NOT NULL,
-          done BOOLEAN NOT NULL DEFAULT FALSE,
+          content TEXT NOT NULL,
+          color TEXT NOT NULL DEFAULT 'yellow',
+          x DOUBLE PRECISION NOT NULL DEFAULT 80,
+          y DOUBLE PRECISION NOT NULL DEFAULT 80,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )`);
       console.log('Database ready');
@@ -53,9 +51,10 @@ app.get('/ready', async (req, res) => {
   }
 });
 
-app.get('/api/tasks', async (req, res) => {
+// fetch all notes
+app.get('/api/notes', async (req, res) => {
   try {
-    const result = await pool.query('SELECT id, title, done FROM tasks ORDER BY id');
+    const result = await pool.query('SELECT id, content, color, x, y FROM notes ORDER BY id');
     res.json(result.rows);
   } catch (err) {
     console.error(err);
@@ -63,13 +62,17 @@ app.get('/api/tasks', async (req, res) => {
   }
 });
 
-app.post('/api/tasks', async (req, res) => {
-  const title = (req.body.title || '').trim();
-  if (!title) return res.status(400).json({ error: 'title is required' });
+// create note
+app.post('/api/notes', async (req, res) => {
+  const content = (req.body.content || '').trim();
+  if (!content) return res.status(400).json({ error: 'content is required' });
+  const color = COLORS.includes(req.body.color) ? req.body.color : 'yellow';
+  const x = Number.isFinite(Number(req.body.x)) ? Number(req.body.x) : 80;
+  const y = Number.isFinite(Number(req.body.y)) ? Number(req.body.y) : 80;
   try {
     const result = await pool.query(
-      'INSERT INTO tasks (title) VALUES ($1) RETURNING id, title, done',
-      [title]
+      'INSERT INTO notes (content, color, x, y) VALUES ($1, $2, $3, $4) RETURNING id, content, color, x, y',
+      [content, color, x, y]
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -78,11 +81,34 @@ app.post('/api/tasks', async (req, res) => {
   }
 });
 
-app.delete('/api/tasks/:id', async (req, res) => {
+// update position (called when a note is dropped after dragging)
+app.patch('/api/notes/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'invalid id' });
+  const x = Number(req.body.x);
+  const y = Number(req.body.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    return res.status(400).json({ error: 'x and y are required' });
+  }
+  try {
+    const result = await pool.query(
+      'UPDATE notes SET x = $1, y = $2 WHERE id = $3 RETURNING id, content, color, x, y',
+      [x, y, id]
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'note not found' });
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'database error' });
+  }
+});
+
+// delete note
+app.delete('/api/notes/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'invalid id' });
   try {
-    await pool.query('DELETE FROM tasks WHERE id = $1', [id]);
+    await pool.query('DELETE FROM notes WHERE id = $1', [id]);
     res.status(204).end();
   } catch (err) {
     console.error(err);
