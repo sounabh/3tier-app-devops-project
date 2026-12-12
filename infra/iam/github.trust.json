@@ -12,7 +12,7 @@
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
         },
         "StringLike": {
-          "token.actions.githubusercontent.com:sub": "repo:sounabh/3tier-app-devops-project:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub": "repo:sounabh@152299664/3tier-app-devops-project@1490809738:ref:refs/heads/main"
         }
       }
     }
