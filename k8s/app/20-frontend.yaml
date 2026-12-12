@@ -45,6 +45,8 @@ kind: Service
 metadata:
   name: frontend
   namespace: tasks-app
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-path: /nginx-health
 spec:
   type: ClusterIP
   selector:
